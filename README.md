@@ -51,6 +51,11 @@ macOS builds both read the same variable; `;` separates entries on Windows and
 
 ## Rules that bite
 
+- `Cannot find package '@geastack/compiler' imported from …/geatsc-plugin.mjs`
+  means the plugin is being resolved from the repository root, not from the app.
+  Keep `install-links=true` in `e2e/app/.npmrc`, and keep `@geastack/compiler` a
+  direct dependency of the app.
+
 - The declarations, the tables, the header and the implementation must agree.
   If they do not, the compile fails, or the compiler refuses the program. The
   tests catch most of this before a build.

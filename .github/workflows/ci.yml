@@ -1,5 +1,6 @@
 # Untested template. Commit lockfiles (package-lock.json here, and in e2e/app)
-# before relying on `npm ci`.
+# before relying on `npm ci`. e2e/app/.npmrc sets install-links=true so the
+# plugin resolves @geastack/compiler from the app.
 name: CI
 
 on:
