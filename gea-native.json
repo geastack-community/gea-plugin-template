@@ -1,0 +1,11 @@
+{
+  "windows": {
+    "sources": [
+      "native/shared/counter.cpp",
+      "native/win32/platform.cpp"
+    ],
+    "includeDirs": ["native/include"],
+    "libraries": [],
+    "runtimeFiles": []
+  }
+}

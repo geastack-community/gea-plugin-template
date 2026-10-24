@@ -1,0 +1,36 @@
+{
+  "name": "@your-scope/example",
+  "version": "0.1.0",
+  "description": "Example GeaStack native library (Windows and macOS), lowered by a geatsc compiler plugin",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./runtime/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./runtime/index.js",
+      "default": "./runtime/index.js"
+    },
+    "./geatsc-plugin": {
+      "import": "./geatsc-plugin.mjs"
+    },
+    "./gea-native.json": "./gea-native.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "types",
+    "runtime",
+    "native",
+    "plugin-tables.mjs",
+    "geatsc-plugin.mjs",
+    "gea-native.json"
+  ],
+  "scripts": {
+    "test": "node --test test/tables.test.mjs",
+    "check:native": "node scripts/compile-check.mjs"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

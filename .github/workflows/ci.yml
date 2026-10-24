@@ -1,0 +1,52 @@
+# Untested template. Commit lockfiles (package-lock.json here, and in e2e/app)
+# before relying on `npm ci`.
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  tables:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm test
+      - run: npm run check:native
+
+  windows:
+    needs: tables
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - working-directory: e2e/app
+        run: npm ci
+      - working-directory: e2e/app
+        env:
+          GEA_EXTRA_GEATSC_PLUGINS: ${{ github.workspace }}\e2e\app\node_modules\@your-scope\example\geatsc-plugin.mjs
+        run: npx gea build --target windows
+
+  macos:
+    needs: tables
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: e2e/app
+        run: npm ci
+      - working-directory: e2e/app
+        env:
+          GEA_EXTRA_GEATSC_PLUGINS: ${{ github.workspace }}/e2e/app/node_modules/@your-scope/example/geatsc-plugin.mjs
+        run: npx gea build --target macos
