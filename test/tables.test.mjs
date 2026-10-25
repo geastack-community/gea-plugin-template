@@ -2,12 +2,14 @@
 // the declarations, the host tables, the header and the implementations.
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
+import { isAbsolute, join } from 'node:path'
 import { test } from 'node:test'
 import {
   carrier,
   declarationModules,
   hostConstructors,
   hostFunctions,
+  hostPreambles,
   hostMembers,
   nativeIncludes,
   nativeTypes,
@@ -74,5 +76,14 @@ test('every Windows source and include directory in gea-native.json exists', () 
   const manifest = JSON.parse(read('gea-native.json'))
   for (const file of [...manifest.windows.sources, ...manifest.windows.includeDirs]) {
     assert.ok(existsSync(new URL(file, root)), `${file} is missing`)
+  }
+})
+
+test('every include in the tables points at a real header', () => {
+  const quoted = (text) => text.match(/#include "([^"]+)"/)[1]
+  const includes = [...nativeIncludes.values(), ...[...hostPreambles.values()].flat().map(quoted)]
+  for (const include of includes) {
+    const file = isAbsolute(include) ? include : join(root.pathname, 'native', 'include', include)
+    assert.ok(existsSync(file), `${include} does not exist (looked for ${file})`)
   }
 })
