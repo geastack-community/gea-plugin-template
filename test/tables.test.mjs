@@ -87,3 +87,12 @@ test('every include in the tables points at a real header', () => {
     assert.ok(existsSync(file), `${include} does not exist (looked for ${file})`)
   }
 })
+
+test('the runtime stubs have the declared shapes', () => {
+  const runtime = read('runtime/index.js')
+  const ctor = runtime.match(/constructor\(([^)]*)\)/)[1]
+  assert.equal(countParams(ctor), 1)
+  assert.match(runtime, /get value\(\)/)
+  const inc = runtime.match(/increment\(([^)]*)\)/)[1]
+  assert.equal(countParams(inc), 1)
+})
