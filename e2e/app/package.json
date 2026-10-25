@@ -7,13 +7,13 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@geajs/core": "^1.3.0",
-    "@geastack/core": "^0.1.12",
-    "@geastack/cli": "^0.1.78",
+    "@geajs/core": "^1.5.1",
+    "@geastack/core": "^0.1.49",
+    "@geastack/cli": "^0.1.108",
     "@geastack/windows": "^0.1.7",
     "@geastack/apple": "^0.2.18",
     "@your-scope/example": "file:../..",
-    "@geastack/compiler": "^1.0.29"
+    "@geastack/compiler": "^1.0.47"
   },
   "devDependencies": {
     "typescript": "latest"
@@ -23,7 +23,7 @@
     "name": "Example Plugin App",
     "entry": "src/index.tsx",
     "targets": {
-      "web": false,
+      "web": true,
       "esp32": false,
       "rp2350": false,
       "geaos": false,
@@ -37,5 +37,8 @@
       "node_modules/@your-scope/example/native/macos/platform.mm"
     ]
   },
-  "license": "MIT"
+  "license": "MIT",
+  "allowScripts": {
+    "@serialport/bindings-cpp@13.0.0": true
+  }
 }
