@@ -36,6 +36,13 @@ jobs:
         env:
           GEA_EXTRA_GEATSC_PLUGINS: ${{ github.workspace }}\e2e\app\node_modules\@your-scope\example\geatsc-plugin.mjs
         run: npx gea build --target windows
+      - name: Show what the Windows build sees
+        working-directory: e2e/app
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse node_modules/@your-scope/example/native | Select-Object FullName
+          Get-Content node_modules/@your-scope/example/gea-native.json
+          Select-String -Path node_modules/@your-scope/example/plugin-tables.mjs -Pattern "include"
 
   macos:
     needs: tables
