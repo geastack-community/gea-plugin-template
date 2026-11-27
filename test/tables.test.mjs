@@ -79,6 +79,14 @@ test('every Windows source and include directory in gea-native.json exists', () 
   }
 })
 
+test('the Windows E2E app explicitly includes the native-only platform source', () => {
+  const app = JSON.parse(read('e2e/app/package.json'))
+  assert.deepEqual(app.gea.targets.windows.nativeSources, [
+    'node_modules/@your-scope/example/native/win32/platform.cpp',
+  ])
+  assert.ok(existsSync(new URL('native/win32/platform.cpp', root)))
+})
+
 test('every include in the tables points at a real header', () => {
   const quoted = (text) => text.match(/#include "([^"]+)"/)[1]
   const includes = [...nativeIncludes.values(), ...[...hostPreambles.values()].flat().map(quoted)]
