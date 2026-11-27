@@ -31,15 +31,15 @@ try {
     for (const file of [shared, win32]) {
       run(clang, ['/nologo', '/Zs', '/std:c++20', '/EHsc', '/W4', `/I${include}`, '/TP', file])
     }
-    run(clang, ['/nologo', '/std:c++20', '/EHsc', '/W4', `/I${include}`, '/TP', handleTest, `/Fe:${executable}`])
+    run(clang, ['/nologo', '/std:c++20', '/EHsc', '/W4', `/I${include}`, '/TP', shared, handleTest, `/Fe:${executable}`])
   } else if (process.platform === 'darwin') {
     run('clang++', ['-std=c++20', '-fsyntax-only', `-I${include}`, shared])
     run('clang++', ['-std=c++20', '-ObjC++', '-fobjc-arc', '-fsyntax-only', macos])
-    run('clang++', ['-std=c++20', `-I${include}`, handleTest, '-o', executable])
+    run('clang++', ['-std=c++20', `-I${include}`, shared, handleTest, '-o', executable])
   } else {
     run('g++', ['-std=c++20', '-fsyntax-only', `-I${include}`, shared])
     run('g++', ['-std=c++20', '-fsyntax-only', `-I${include}`, win32])
-    run('g++', ['-std=c++20', `-I${include}`, handleTest, '-o', executable])
+    run('g++', ['-std=c++20', `-I${include}`, shared, handleTest, '-o', executable])
     console.log('check:native: the Objective-C++ file is only checked on macOS.')
   }
   run(executable, [])
