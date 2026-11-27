@@ -38,7 +38,7 @@ everywhere to start your own library.
 ## Using it in an app
 
 Depend on the package, then point the build at the plugin. The Windows and
-macOS builds both read the same variable; `; ` separates entries on Windows and
+macOS builds both read the same variable; `;` separates entries on Windows and
 `:` on macOS.
 
     GEA_EXTRA_GEATSC_PLUGINS=<path>/node_modules/@your-scope/example/geatsc-plugin.mjs
