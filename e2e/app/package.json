@@ -30,7 +30,12 @@
       "macos": true,
       "ios": false,
       "android": false,
-      "windows": true
+      "windows": {
+        "enabled": true,
+        "nativeSources": [
+          "node_modules/@your-scope/example/native/win32/platform.cpp"
+        ]
+      }
     },
     "nativeSources": [
       "node_modules/@your-scope/example/native/shared/counter.cpp",
