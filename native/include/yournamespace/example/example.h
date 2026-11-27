@@ -11,8 +11,8 @@ struct gea_cpp_value;
 
 namespace yournamespace::example {
 
-// A handle to a native Counter. Carried as a double, like every native wrapper,
-// so a program can store, pass and box it.
+// A non-owning value handle to a native Counter. Copies refer to the same
+// native object; disposing any copy invalidates all copies.
 struct Counter {
   double handle = 0;
   Counter() = default;
@@ -27,6 +27,9 @@ struct Counter {
 double Counter_create(double start);
 void Counter_increment(Counter self, double by);
 double Counter_get_value(Counter self);
+// Explicit, idempotent release. No destructor is used because Counter is a
+// copyable compiler carrier and cannot uniquely own the shared handle.
+void Counter_dispose(Counter self);
 
 std::string osName();
 
