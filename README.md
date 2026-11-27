@@ -42,8 +42,11 @@ macOS builds both read the same variable; `;` separates entries on Windows and
 
     GEA_EXTRA_GEATSC_PLUGINS=<path>/node_modules/@your-scope/example/geatsc-plugin.mjs
 
-- Windows compiles the files in `gea-native.json` automatically, because the
-  build reads the app's direct dependencies.
+- Windows can discover `gea-native.json` from dependencies represented in the
+  compiled module graph. A declaration-only `geatsc` plugin module is lowered
+  directly to C++ and may not appear in that graph, so the E2E app explicitly
+  lists its Windows-only implementation in `gea.targets.windows.nativeSources`.
+  Shared code remains in `gea.nativeSources`.
 - macOS has no such hook. The app lists the native files itself in its
   `package.json` under `gea.nativeSources`, as `e2e/app/package.json` shows.
   Frameworks are linked from a fixed list, so a framework outside it has to be
