@@ -26,4 +26,8 @@ double Counter_get_value(Counter self) {
   return state ? state->value : 0;
 }
 
+void Counter_dispose(Counter self) {
+  handles::release(self.handle);
+}
+
 }  // namespace yournamespace::example
