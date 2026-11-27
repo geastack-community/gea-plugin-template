@@ -61,8 +61,8 @@ test('every rendered C++ name is declared in the header and defined in an implem
   names.delete(shortCarrier) // the carrier is a type, declared as a struct, not a function
   assert.ok(names.size > 0)
   for (const name of names) {
-    assert.match(header, new RegExp(`\b${name}\s*\(`), `${name} is not declared in example.h`)
-    assert.match(definitions, new RegExp(`\b${name}\s*\(`), `${name} is not defined in native/`)
+    assert.match(header, new RegExp(`\\b${name}\\s*\\(`), `${name} is not declared in example.h`)
+    assert.match(definitions, new RegExp(`\\b${name}\\s*\\(`), `${name} is not defined in native/`)
   }
 })
 
