@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           $versionText = clang++ --version
-          $match = [regex]::Match(($versionText -join "`n"), 'clang version (\\d+)')
+          $match = [regex]::Match(($versionText -join "`n"), 'clang version (\d+)')
           if (-not $match.Success -or [int]$match.Groups[1].Value -lt 22) {
             throw "Expected Clang 22 or newer, but found: $versionText"
           }
