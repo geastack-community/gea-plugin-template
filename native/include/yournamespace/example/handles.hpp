@@ -1,18 +1,33 @@
 #pragma once
-// A process-wide table from handle numbers to native objects. A generated
-// program carries only the number (as a double); the object lives here.
+// A process-wide table from handle numbers to native objects. Generated
+// programs carry only an exactly representable integer (as a double).
 //
 // The table is thread-safe. The objects are not: call every thunk on the UI
-// thread, as the platform requires.
+// thread, as the platform requires. Handles are monotonic and never reused;
+// releasing a handle invalidates every copied Counter carrying that number.
 
+#include <cmath>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <mutex>
+#include <stdexcept>
 #include <unordered_map>
 
 namespace yournamespace::example::handles {
 
 namespace detail {
+inline constexpr std::uint64_t max_handle = (1ULL << 53) - 1;
+
+inline bool decode(double value, std::uint64_t &handle) {
+  if (!std::isfinite(value) || value < 1 || std::floor(value) != value ||
+      value > static_cast<double>(max_handle)) {
+    return false;
+  }
+  handle = static_cast<std::uint64_t>(value);
+  return true;
+}
+
 inline std::mutex &mutex() {
   static std::mutex m;
   return m;
@@ -29,24 +44,31 @@ inline std::uint64_t &next() {
 
 template <typename T>
 double retain(std::shared_ptr<T> object) {
+  if (!object) return 0;
   std::lock_guard<std::mutex> lock(detail::mutex());
+  if (detail::next() > detail::max_handle) {
+    throw std::overflow_error("native handle space exhausted");
+  }
   const std::uint64_t handle = detail::next()++;
-  detail::table()[handle] = std::static_pointer_cast<void>(object);
+  detail::table().emplace(handle, std::static_pointer_cast<void>(std::move(object)));
   return static_cast<double>(handle);
 }
 
 template <typename T>
-std::shared_ptr<T> get(double handle) {
-  if (!(handle > 0)) return nullptr;
+std::shared_ptr<T> get(double value) {
+  std::uint64_t handle = 0;
+  if (!detail::decode(value, handle)) return nullptr;
   std::lock_guard<std::mutex> lock(detail::mutex());
-  auto found = detail::table().find(static_cast<std::uint64_t>(handle));
+  auto found = detail::table().find(handle);
   return found == detail::table().end() ? nullptr : std::static_pointer_cast<T>(found->second);
 }
 
-inline void release(double handle) {
-  if (!(handle > 0)) return;
+// Idempotent: invalid, stale, and already-released handles are ignored.
+inline void release(double value) {
+  std::uint64_t handle = 0;
+  if (!detail::decode(value, handle)) return;
   std::lock_guard<std::mutex> lock(detail::mutex());
-  detail::table().erase(static_cast<std::uint64_t>(handle));
+  detail::table().erase(handle);
 }
 
 }  // namespace yournamespace::example::handles
