@@ -96,6 +96,21 @@ test('every include in the tables points at a real header', () => {
   }
 })
 
+test('Counter disposal is declared, lowered and implemented consistently', () => {
+  assert.match(cls, /dispose\\(\\): void/)
+  assert.ok(hostMembers.has(`${carrier}.dispose`))
+  assert.match(hostMembers.get(`${carrier}.dispose`).emit, /Counter_dispose/)
+  assert.match(header, /void Counter_dispose\\(Counter self\\)/)
+  assert.match(definitions, /void Counter_dispose\\(Counter self\\)/)
+  assert.match(read('runtime/index.js'), /nativeOnly\\('Counter\\.dispose'\\)/)
+})
+
+test('package license metadata has a matching license document', () => {
+  const pkg = JSON.parse(read('package.json'))
+  assert.equal(pkg.license, 'Apache-2.0')
+  assert.match(read('LICENSE'), /Apache License[\\s\\S]*Version 2\\.0/)
+})
+
 test('the runtime stubs have the declared shapes', () => {
   const runtime = read('runtime/index.js')
   const ctor = runtime.match(/constructor\(([^)]*)\)/)[1]
