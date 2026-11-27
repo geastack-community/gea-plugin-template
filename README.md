@@ -16,8 +16,9 @@ everywhere to start your own library.
     native/macos/platform.mm      macOS-only parts (Objective-C++)
     gea-native.json               Windows build: sources, include dirs, libraries
     runtime/index.js              native-only stubs (never run as JavaScript)
-    test/tables.test.mjs          checks that the four places above agree
-    scripts/compile-check.mjs     compiles the native sources without an app
+    test/tables.test.mjs          checks declarations, tables and native sources
+    test/handles.test.cpp         exercises handle lifetime and invalid handles
+    scripts/compile-check.mjs     compiles and runs native checks without an app
     e2e/app/                      a minimal app that builds for both targets
 
 ## Steps
@@ -30,14 +31,14 @@ everywhere to start your own library.
    - free functions -> `hostFunctions`, and their headers -> `hostPreambles`
 4. Declare the C++ in `native/include`, and implement it in `native/shared` and
    the platform folders.
-5. `npm test` and `npm run check:native`. Fix until both pass.
-6. Build an app: `cd e2e/app && npm install && npx gea build --target windows`
+5. Run `npm test` and `npm run check:native`. Fix until both pass.
+6. Build an app: `cd e2e/app && npm ci && npx gea build --target windows`
    (and `--target macos`).
 
 ## Using it in an app
 
 Depend on the package, then point the build at the plugin. The Windows and
-macOS builds both read the same variable; `;` separates entries on Windows and
+macOS builds both read the same variable; `; ` separates entries on Windows and
 `:` on macOS.
 
     GEA_EXTRA_GEATSC_PLUGINS=<path>/node_modules/@your-scope/example/geatsc-plugin.mjs
@@ -51,6 +52,23 @@ macOS builds both read the same variable; `;` separates entries on Windows and
   `package.json` under `gea.nativeSources`, as `e2e/app/package.json` shows.
   Frameworks are linked from a fixed list, so a framework outside it has to be
   loaded at run time (see the WebKit approach in the webview package).
+
+## Native handle ownership
+
+The generated `Counter` carrier is a copyable value containing a numeric handle.
+Copies refer to the same native object; they do not own independent references.
+Call `dispose()` when the native object is no longer needed.
+
+- Disposing any copy invalidates every copy carrying that handle.
+- Disposal is idempotent. Repeated disposal and stale/invalid handles are safe.
+- After disposal, `value` returns `0` and `increment()` is a no-op.
+- Handles are monotonically allocated and never reused, preventing stale copies
+  from accidentally referring to a later object.
+- The handle table is mutex-protected, but `CounterState` itself is not.
+  Invoke operations on the UI thread, as required by the platform APIs.
+- The wrapper deliberately has no C++ destructor: compiler-generated carrier
+  values are copied, so destructor-based release could invalidate another copy.
+  This example therefore uses explicit disposal rather than ambiguous RAII.
 
 ## Rules that bite
 
