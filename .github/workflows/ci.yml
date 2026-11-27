@@ -30,13 +30,16 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-      # Visual Studio 18's MSVC STL requires Clang 22 or newer (the
-      # runner's preinstalled LLVM may be older). Put the pinned major series
-      # first on PATH so the compiler driver and its headers stay in sync.
+      # Visual Studio 18's MSVC STL requires Clang 22 or newer. Use the
+      # established KyleMayes action to extract the official LLVM release
+      # package; force-url is needed because its asset index has not yet
+      # caught up with LLVM 22.
       - name: Install LLVM 22
-        uses: ZhongRuoyu/setup-llvm@v0
+        uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
         with:
-          llvm-version: "22"
+          version: "22.1.8"
+          force-url: https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe
+          directory: ${{ runner.temp }}\\llvm
       - name: Verify the Windows Clang version
         shell: pwsh
         run: |
