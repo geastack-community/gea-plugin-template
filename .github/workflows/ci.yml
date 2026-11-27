@@ -1,21 +1,21 @@
-# Untested template. Commit lockfiles (package-lock.json here, and in e2e/app)
-# before relying on `npm ci`. e2e/app/.npmrc sets install-links=true so the
-# plugin resolves @geastack/compiler from the app.
 name: CI
 
 on:
   push:
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   tables:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - run: npm install
       - run: npm test
       - run: npm run check:native
 
@@ -23,11 +23,11 @@ jobs:
     needs: tables
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
         with:
           arch: x64
       # Visual Studio 18's MSVC STL requires Clang 22 or newer. Use the
@@ -44,7 +44,7 @@ jobs:
         shell: pwsh
         run: |
           $versionText = clang++ --version
-          $match = [regex]::Match(($versionText -join "`n"), 'clang version (\d+)')
+          $match = [regex]::Match(($versionText -join "`n"), 'clang version (\\d+)')
           if (-not $match.Success -or [int]$match.Groups[1].Value -lt 22) {
             throw "Expected Clang 22 or newer, but found: $versionText"
           }
@@ -60,15 +60,15 @@ jobs:
           Select-String -Path node_modules/@your-scope/example/plugin-tables.mjs -Pattern "include"
       - working-directory: e2e/app
         env:
-          GEA_EXTRA_GEATSC_PLUGINS: ${{ github.workspace }}\e2e\app\node_modules\@your-scope\example\geatsc-plugin.mjs
+          GEA_EXTRA_GEATSC_PLUGINS: ${{ github.workspace }}\\e2e\\app\\node_modules\\@your-scope\\example\\geatsc-plugin.mjs
         run: npx gea build --target windows
 
   macos:
     needs: tables
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - working-directory: e2e/app
