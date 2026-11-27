@@ -2,8 +2,8 @@
 //
 // This file must not import the compiler, so the tests can read it without
 // installing @geastack/compiler. Every name here has to match types/index.d.ts,
-// native/include/yournamespace/example/example.h and the implementations. The tests check
-// that they agree.
+// native/include/yournamespace/example/example.h and the implementations. Tests
+// check that they agree.
 
 import { fileURLToPath } from 'node:url'
 
@@ -36,6 +36,7 @@ export const hostConstructors = new Map([
 export const hostMembers = new Map([
   [`${carrier}.increment`, { kind: 'method', emit: 'yournamespace::example::Counter_increment({receiver}, {arg0})', arity: 1 }],
   [`${carrier}.value`, { kind: 'property', emit: 'yournamespace::example::Counter_get_value({receiver})', store: null }],
+  [`${carrier}.dispose`, { kind: 'method', emit: 'yournamespace::example::Counter_dispose({receiver})', arity: 0 }],
 ])
 
 // Free functions: the name the program writes -> the C++ function.
