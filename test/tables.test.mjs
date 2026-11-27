@@ -61,8 +61,8 @@ test('every rendered C++ name is declared in the header and defined in an implem
   names.delete(shortCarrier) // the carrier is a type, declared as a struct, not a function
   assert.ok(names.size > 0)
   for (const name of names) {
-    assert.match(header, new RegExp(`\\b${name}\\s*\\(`), `${name} is not declared in example.h`)
-    assert.match(definitions, new RegExp(`\\b${name}\\s*\\(`), `${name} is not defined in native/`)
+    assert.match(header, new RegExp(`\b${name}\s*\(`), `${name} is not declared in example.h`)
+    assert.match(definitions, new RegExp(`\b${name}\s*\(`), `${name} is not defined in native/`)
   }
 })
 
@@ -97,18 +97,18 @@ test('every include in the tables points at a real header', () => {
 })
 
 test('Counter disposal is declared, lowered and implemented consistently', () => {
-  assert.match(cls, /dispose\\(\\): void/)
+  assert.match(cls, /dispose\(\): void/)
   assert.ok(hostMembers.has(`${carrier}.dispose`))
   assert.match(hostMembers.get(`${carrier}.dispose`).emit, /Counter_dispose/)
-  assert.match(header, /void Counter_dispose\\(Counter self\\)/)
-  assert.match(definitions, /void Counter_dispose\\(Counter self\\)/)
-  assert.match(read('runtime/index.js'), /nativeOnly\\('Counter\\.dispose'\\)/)
+  assert.match(header, /void Counter_dispose\(Counter self\)/)
+  assert.match(definitions, /void Counter_dispose\(Counter self\)/)
+  assert.match(read('runtime/index.js'), /nativeOnly\('Counter\.dispose'\)/)
 })
 
 test('package license metadata has a matching license document', () => {
   const pkg = JSON.parse(read('package.json'))
   assert.equal(pkg.license, 'Apache-2.0')
-  assert.match(read('LICENSE'), /Apache License[\\s\\S]*Version 2\\.0/)
+  assert.match(read('LICENSE'), /Apache License[\s\S]*Version 2\.0/)
 })
 
 test('the runtime stubs have the declared shapes', () => {
