@@ -34,10 +34,9 @@ jobs:
       # runner's preinstalled LLVM may be older). Put the pinned major series
       # first on PATH so the compiler driver and its headers stay in sync.
       - name: Install LLVM 22
-        uses: KyleMayes/install-llvm-action@v2
+        uses: ZhongRuoyu/setup-llvm@v0
         with:
-          version: "22"
-          directory: ${{ runner.temp }}/llvm
+          llvm-version: "22"
       - name: Verify the Windows Clang version
         shell: pwsh
         run: |
