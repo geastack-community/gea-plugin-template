@@ -18,6 +18,9 @@ export class Counter {
   increment(by) {
     nativeOnly('Counter.increment')
   }
+  dispose() {
+    nativeOnly('Counter.dispose')
+  }
 }
 
 /** @returns {string} */
