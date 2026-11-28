@@ -32,10 +32,25 @@ try {
     }
     run(clang, ['/nologo', '/std:c++20', '/EHsc', '/W4', `/I${include}`, '/TP', shared, platform, handleTest, `/Fe:${executable}`])
   } else {
-    run('clang++', ['-std=c++20', '-fsyntax-only', `-I${include}`, shared, platform])
-    run('clang++', ['-std=c++20', `-I${include}`, shared, platform, handleTest, '-o', executable])
+    const compiler = process.platform === 'darwin' ? 'clang++' : 'g++'
+    run(compiler, ['-std=c++20', '-fsyntax-only', `-I${include}`, shared, platform])
+    run(compiler, ['-std=c++20', `-I${include}`, shared, platform, handleTest, '-o', executable])
   }
   run(executable, [])
+
+  if (process.env.CHECK_EMSCRIPTEN === '1') {
+    const result = spawnSync('em++', [
+      '-std=c++20',
+      '-fsyntax-only',
+      `-I${include}`,
+      shared,
+      platform,
+      handleTest,
+    ], { stdio: 'inherit' })
+    if (result.error) throw result.error
+    if (result.status !== 0) process.exit(result.status ?? 1)
+    console.log('check:emscripten: ok')
+  }
   console.log('check:native: ok')
 } finally {
   rmSync(temp, { recursive: true, force: true })
