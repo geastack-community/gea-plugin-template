@@ -84,12 +84,12 @@ test('the Windows native manifest points only at existing shared sources and hea
   ])
 })
 
-test('the E2E app enables Web and loads the plugin through its manifest', () => {
+test('the E2E app enables Web and relies on package plugin auto-discovery', () => {
   const app = JSON.parse(read('e2e/app/package.json'))
   assert.equal(app.gea.targets.web, true)
-  assert.deepEqual(app.gea.compilerPlugins, [
-    'node_modules/@your-scope/example/geatsc-plugin.mjs',
-  ])
+  assert.equal(app.gea.compilerPlugins, undefined)
+  const pkg = JSON.parse(read('package.json'))
+  assert.equal(pkg.geatsc.plugin, './geatsc-plugin.mjs')
   assert.deepEqual(app.gea.nativeSources, [
     'node_modules/@your-scope/example/native/shared/counter.cpp',
     'node_modules/@your-scope/example/native/shared/platform.cpp',
