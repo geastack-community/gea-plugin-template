@@ -78,7 +78,7 @@ test('the type, include and module claims agree', () => {
 test('the Windows native manifest points only at existing shared sources and headers', () => {
   const manifest = JSON.parse(read('gea-native.json'))
   for (const file of [...manifest.windows.sources, ...manifest.windows.includeDirs]) {
-    assert.ok(existsSync(new URL(file, root)), `${file} is missing`)
+    assert.ok(existsSync(new URL(file, rootUrl)), `${file} is missing`)
   }
   assert.deepEqual(manifest.windows.sources, [
     'native/shared/counter.cpp',
@@ -96,7 +96,7 @@ test('the E2E app enables Web and relies on package plugin auto-discovery', () =
     'node_modules/@your-scope/example/native/shared/counter.cpp',
     'node_modules/@your-scope/example/native/shared/platform.cpp',
   ])
-  assert.ok(existsSync(new URL('native/shared/platform.cpp', root)))
+  assert.ok(existsSync(new URL('native/shared/platform.cpp', rootUrl)))
 })
 
 test('the Windows E2E app explicitly includes the shared platform source', () => {
