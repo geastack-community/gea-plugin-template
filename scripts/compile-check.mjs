@@ -19,8 +19,7 @@ function run(command, args) {
   const result = spawnSync(command, args, { stdio: 'inherit' })
   if (result.error) throw result.error
   if (result.status !== 0) {
-    console.error(`check:native: ${command} failed`)
-    process.exit(1)
+    throw new Error(`check:native: ${command} failed (exit code ${result.status ?? 'unknown'})`)
   }
 }
 
@@ -39,16 +38,14 @@ try {
   run(executable, [])
 
   if (process.env.CHECK_EMSCRIPTEN === '1') {
-    const result = spawnSync('em++', [
+    run('em++', [
       '-std=c++20',
       '-fsyntax-only',
       `-I${include}`,
       shared,
       platform,
       handleTest,
-    ], { stdio: 'inherit' })
-    if (result.error) throw result.error
-    if (result.status !== 0) process.exit(result.status ?? 1)
+    ])
     console.log('check:emscripten: ok')
   }
   console.log('check:native: ok')
