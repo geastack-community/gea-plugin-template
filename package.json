@@ -10,7 +10,7 @@
     "plugin": "./geatsc-plugin.mjs"
   },
   "peerDependencies": {
-    "@geastack/compiler": ">=1.0.36"
+    "@geastack/compiler": "^1.0.36"
   },
   "peerDependenciesMeta": {
     "@geastack/compiler": {
