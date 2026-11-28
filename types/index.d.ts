@@ -15,5 +15,5 @@ export declare class Counter {
   dispose(): void
 }
 
-/** The operating system the app runs on, e.g. "Windows" or "macOS 15.2". */
+/** Returns the current GeaStack target: "Windows", "macOS", "Web", or "Unknown". */
 export declare function osName(): string
