@@ -38,8 +38,11 @@ namespace everywhere to start your own library.
 
 Depend on the package. The package advertises its compiler plugin through the
 `geatsc.plugin` package metadata, so GeaStack can discover it from dependencies.
-For an explicit app-level declaration (also used by the Web build), set
-`gea.compilerPlugins` in `package.json`:
+The E2E app deliberately relies on this automatic discovery; its builds verify
+that consumers do not need to duplicate the plugin path in their app manifest.
+
+For an explicit app-level declaration (for example, when you need to control
+plugin loading yourself), set `gea.compilerPlugins` in `package.json`:
 
     {
       "gea": {
@@ -49,7 +52,6 @@ For an explicit app-level declaration (also used by the Web build), set
       }
     }
 
-The E2E app uses this explicit form so all three targets compile the same API.
 The plugin package declares `@geastack/compiler` as an optional peer dependency:
 applications that compile GeaStack source install the compiler, while consumers
 that only use the package's type/runtime surface are not forced to install it.
@@ -58,8 +60,9 @@ that only use the package's type/runtime surface are not forced to install it.
 
 The sample deliberately keeps `osName()` in one portable C++ translation unit.
 The Web build compiles it with Emscripten, where it returns `"Web"`; Windows and
-macOS builds use compile-time platform macros. This avoids accidentally feeding
-Objective-C++ or Win32-only sources to the WebAssembly toolchain.
+macOS builds use compile-time platform macros. Unknown targets return
+`"Unknown"`. This avoids accidentally feeding Objective-C++ or Win32-only
+sources to the WebAssembly toolchain.
 
 - Windows discovers dependency native sources through `gea-native.json`. The
   E2E app explicitly lists the platform source in
