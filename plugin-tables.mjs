@@ -5,17 +5,22 @@
 // native/include/yournamespace/example/example.h and the implementations. Tests
 // check that they agree.
 
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const carrier = 'yournamespace::example::Counter'
 export const headerName = 'yournamespace/example/example.h'
 
 // Windows gets native/include on the include path from gea-native.json. The
-// macOS build does not, so generated code names the header by absolute path
-// there. That bakes this machine's path into the generated C++.
+// macOS build exposes the app root instead, so express the package header
+// relative to that root. This avoids embedding the build machine's absolute
+// node_modules path in generated C++ and also works with linked packages.
 export const includedHeader =
   process.platform === 'darwin'
-    ? fileURLToPath(new URL('./native/include/yournamespace/example/example.h', import.meta.url))
+    ? path.relative(
+        process.cwd(),
+        fileURLToPath(new URL('./native/include/yournamespace/example/example.h', import.meta.url)),
+      ).split(path.sep).join('/')
     : headerName
 
 // Module specifiers the compiler must treat as native. Declarations are the
