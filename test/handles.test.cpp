@@ -23,13 +23,17 @@ int main() {
   using yournamespace::example::handles::retain;
 
   auto object = std::make_shared<TestState>();
+  std::weak_ptr<TestState> weakObject = object;
   const double handle = retain(object);
   assert(handle > 0);
   assert(get<TestState>(handle) == object);
   assert(get<TestState>(handle)->value == 42);
+  object.reset();
+  assert(!weakObject.expired());
 
   release(handle);
   assert(!get<TestState>(handle));
+  assert(weakObject.expired());  // The handle table was the final owner.
   release(handle);  // Releasing twice is harmless.
 
   assert(!get<TestState>(0));
