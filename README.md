@@ -1,25 +1,25 @@
 # gea-plugin-template
 
-A starting point for a GeaStack native library that works on Windows and macOS,
-lowered by a geatsc compiler plugin. It exposes one class (`Counter`) and one
-function (`osName`). Rename `@your-scope/example` and the `example` namespace
-everywhere to start your own library.
+A starting point for a GeaStack native library that works on Windows, macOS and
+Web, lowered by a geatsc compiler plugin. It exposes one class (`Counter`) and
+one function (`osName`). Rename `@your-scope/example` and the `example`
+namespace everywhere to start your own library.
 
 ## Layout
 
     types/index.d.ts              what the checker types a program against
     plugin-tables.mjs             host tables as data (no compiler import)
     geatsc-plugin.mjs             the CompilerPlugin wrapper
-    native/include/.../*.h|hpp    the C++ contract, shared by both platforms
+    native/include/.../*.h|hpp    the C++ contract, shared by all platforms
     native/shared/counter.cpp     platform-independent implementation
-    native/win32/platform.cpp     Windows-only parts
-    native/macos/platform.mm      macOS-only parts (Objective-C++)
+    native/shared/platform.cpp    portable Windows/macOS/Web platform boundary
     gea-native.json               Windows build: sources, include dirs, libraries
     runtime/index.js              native-only stubs (never run as JavaScript)
     test/tables.test.mjs          checks declarations, tables and native sources
     test/handles.test.cpp         exercises handle lifetime and invalid handles
     scripts/compile-check.mjs     compiles and runs native checks without an app
-    e2e/app/                      a minimal app that builds for both targets
+    scripts/pack-check.mjs        verifies the npm package contents
+    e2e/app/                      a minimal app configured for all three targets
 
 ## Steps
 
@@ -29,29 +29,47 @@ everywhere to start your own library.
    - a declared class -> a carrier type (`nativeTypes`, `nativeIncludes`)
    - its constructor -> `hostConstructors`, its members -> `hostMembers`
    - free functions -> `hostFunctions`, and their headers -> `hostPreambles`
-4. Declare the C++ in `native/include`, and implement it in `native/shared` and
-   the platform folders.
-5. Run `npm test` and `npm run check:native`. Fix until both pass.
-6. Build an app: `cd e2e/app && npm ci && npx gea build --target windows`
-   (and `--target macos`).
+4. Declare the C++ in `native/include`, and implement it in `native/shared`.
+5. Run `npm test`, `npm run check:native` and `npm run check:package`.
+6. Build the E2E app: `cd e2e/app && npm ci`, then run
+   `npx gea build --target windows`, `--target macos` and `--target web`.
 
 ## Using it in an app
 
-Depend on the package, then point the build at the plugin. The Windows and
-macOS builds both read the same variable; `;` separates entries on Windows and
-`:` on macOS.
+Depend on the package. The package advertises its compiler plugin through the
+`geatsc.plugin` package metadata, so GeaStack can discover it from dependencies.
+For an explicit app-level declaration (also used by the Web build), set
+`gea.compilerPlugins` in `package.json`:
 
-    GEA_EXTRA_GEATSC_PLUGINS=<path>/node_modules/@your-scope/example/geatsc-plugin.mjs
+    {
+      "gea": {
+        "compilerPlugins": [
+          "node_modules/@your-scope/example/geatsc-plugin.mjs"
+        ]
+      }
+    }
 
-- Windows can discover `gea-native.json` from dependencies represented in the
-  compiled module graph. A declaration-only `geatsc` plugin module is lowered
-  directly to C++ and may not appear in that graph, so the E2E app explicitly
-  lists its Windows-only implementation in `gea.targets.windows.nativeSources`.
-  Shared code remains in `gea.nativeSources`.
-- macOS has no such hook. The app lists the native files itself in its
-  `package.json` under `gea.nativeSources`, as `e2e/app/package.json` shows.
-  Frameworks are linked from a fixed list, so a framework outside it has to be
-  loaded at run time (see the WebKit approach in the webview package).
+The E2E app uses this explicit form so all three targets compile the same API.
+The plugin package declares `@geastack/compiler` as an optional peer dependency:
+applications that compile GeaStack source install the compiler, while consumers
+that only use the package's type/runtime surface are not forced to install it.
+
+## Platform implementations
+
+The sample deliberately keeps `osName()` in one portable C++ translation unit.
+The Web build compiles it with Emscripten, where it returns `"Web"`; Windows and
+macOS builds use compile-time platform macros. This avoids accidentally feeding
+Objective-C++ or Win32-only sources to the WebAssembly toolchain.
+
+- Windows discovers dependency native sources through `gea-native.json`. The
+  E2E app explicitly lists the platform source in
+  `gea.targets.windows.nativeSources` because the declaration-only plugin may
+  not appear in the compiled module graph.
+- macOS and Web use the app's `gea.nativeSources` list, which is why the E2E
+  manifest lists the shared C++ sources there.
+- Keep platform-specific SDK calls behind separate, target-selected source
+  files when a library needs them. Do not add an Objective-C++ `.mm` file or a
+  Win32-only source to the shared Web source list.
 
 ## Native handle ownership
 
@@ -73,10 +91,8 @@ Call `dispose()` when the native object is no longer needed.
 ## Rules that bite
 
 - `Cannot find package '@geastack/compiler' imported from …/geatsc-plugin.mjs`
-  means the plugin is being resolved from the repository root, not from the app.
-  Keep `install-links=true` in `e2e/app/.npmrc`, and keep `@geastack/compiler` a
-  direct dependency of the app.
-
+  means the plugin is being resolved from a package tree without the compiler.
+  Install `@geastack/compiler` in the app that runs the GeaStack build.
 - The declarations, the tables, the header and the implementation must agree.
   If they do not, the compile fails, or the compiler refuses the program. The
   tests catch most of this before a build.
@@ -86,12 +102,8 @@ Call `dispose()` when the native object is no longer needed.
   Generated code only ever holds the number.
 - Call every thunk on the UI thread. Neither platform's windowing API is
   thread-safe.
-- macOS: `plugin-tables.mjs` writes an absolute header path into the generated
-  C++, because the macOS build has no `-I` for package headers. Generated output
-  is therefore machine-specific; do not share it between machines.
-- Commit lockfiles. `@geastack/*` packages can resolve to mismatched versions
-  (for example `host` 0.1.14 next to 0.1.15). Add the packages you use as direct
-  dependencies if the hoisted layout picks the wrong one.
-- Do not depend on the Windows native bridge (`yournamespace/windows/native_bridge.h`).
-  This template forward-declares `gea_cpp_value` instead, so it builds whether or
-  not the app uses `@geastack/windows`.
+- Commit lockfiles. Add framework packages used by the E2E app as direct
+  dependencies if the hoisted layout picks mismatched versions.
+- Keep generated native sources portable for every target that consumes them;
+  isolate platform-specific implementations and declare them only for their
+  intended target.
