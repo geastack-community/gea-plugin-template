@@ -1,8 +1,9 @@
-// These tests keep the four places that name the library in agreement:
-// the declarations, the host tables, the header and the implementations.
+// These tests keep the public declaration, host tables, native contract and
+// published package aligned.
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import {
   carrier,
@@ -20,7 +21,7 @@ const read = (file) => readFileSync(new URL(file, root), 'utf8')
 
 const declaration = read('types/index.d.ts')
 const header = read('native/include/yournamespace/example/example.h')
-const definitions = ['native/shared/counter.cpp', 'native/win32/platform.cpp', 'native/macos/platform.mm']
+const definitions = ['native/shared/counter.cpp', 'native/shared/platform.cpp']
   .map(read)
   .join('\n')
 const cls = declaration.match(/export declare class Counter \{([\s\S]*?)\n\}/)[1]
@@ -58,11 +59,11 @@ test('every rendered C++ name is declared in the header and defined in an implem
   ]
   const shortCarrier = carrier.split('::').pop()
   const names = new Set(rendered.flatMap((text) => [...text.matchAll(/yournamespace::example::(\w+)/g)].map(([, name]) => name)))
-  names.delete(shortCarrier) // the carrier is a type, declared as a struct, not a function
+  names.delete(shortCarrier)
   assert.ok(names.size > 0)
   for (const name of names) {
-    assert.match(header, new RegExp(`\\b${name}\\s*\\(`), `${name} is not declared in example.h`)
-    assert.match(definitions, new RegExp(`\\b${name}\\s*\\(`), `${name} is not defined in native/`)
+    assert.match(header, new RegExp(`\\\\b${name}\\\\s*\\\\(`), `${name} is not declared in example.h`)
+    assert.match(definitions, new RegExp(`\\\\b${name}\\\\s*\\\\(`), `${name} is not defined in native/shared/`)
   }
 })
 
@@ -72,19 +73,35 @@ test('the type, include and module claims agree', () => {
   assert.ok(declarationModules.has('@your-scope/example'))
 })
 
-test('every Windows source and include directory in gea-native.json exists', () => {
+test('the Windows native manifest points only at existing shared sources and headers', () => {
   const manifest = JSON.parse(read('gea-native.json'))
   for (const file of [...manifest.windows.sources, ...manifest.windows.includeDirs]) {
     assert.ok(existsSync(new URL(file, root)), `${file} is missing`)
   }
+  assert.deepEqual(manifest.windows.sources, [
+    'native/shared/counter.cpp',
+    'native/shared/platform.cpp',
+  ])
 })
 
-test('the Windows E2E app explicitly includes the native-only platform source', () => {
+test('the E2E app enables Web and loads the plugin through its manifest', () => {
+  const app = JSON.parse(read('e2e/app/package.json'))
+  assert.equal(app.gea.targets.web, true)
+  assert.deepEqual(app.gea.compilerPlugins, [
+    'node_modules/@your-scope/example/geatsc-plugin.mjs',
+  ])
+  assert.deepEqual(app.gea.nativeSources, [
+    'node_modules/@your-scope/example/native/shared/counter.cpp',
+    'node_modules/@your-scope/example/native/shared/platform.cpp',
+  ])
+  assert.ok(existsSync(new URL('native/shared/platform.cpp', root)))
+})
+
+test('the Windows E2E app explicitly includes the shared platform source', () => {
   const app = JSON.parse(read('e2e/app/package.json'))
   assert.deepEqual(app.gea.targets.windows.nativeSources, [
-    'node_modules/@your-scope/example/native/win32/platform.cpp',
+    'node_modules/@your-scope/example/native/shared/platform.cpp',
   ])
-  assert.ok(existsSync(new URL('native/win32/platform.cpp', root)))
 })
 
 test('every include in the tables points at a real header', () => {
@@ -96,18 +113,23 @@ test('every include in the tables points at a real header', () => {
   }
 })
 
-test('Counter disposal is declared, lowered and implemented consistently', () => {
+test('Counter disposal is declared, lowered, used by E2E and implemented consistently', () => {
   assert.match(cls, /dispose\(\): void/)
   assert.ok(hostMembers.has(`${carrier}.dispose`))
   assert.match(hostMembers.get(`${carrier}.dispose`).emit, /Counter_dispose/)
   assert.match(header, /void Counter_dispose\(Counter self\)/)
   assert.match(definitions, /void Counter_dispose\(Counter self\)/)
   assert.match(read('runtime/index.js'), /nativeOnly\('Counter\.dispose'\)/)
+  assert.match(read('e2e/app/src/index.tsx'), /counter\.dispose\(\)/)
 })
 
-test('package license metadata has a matching license document', () => {
+test('package metadata supports automatic plugin discovery and peer resolution', () => {
   const pkg = JSON.parse(read('package.json'))
   assert.equal(pkg.license, 'Apache-2.0')
+  assert.equal(pkg.geatsc.plugin, './geatsc-plugin.mjs')
+  assert.equal(pkg.peerDependencies['@geastack/compiler'], '>=1.0.36')
+  assert.equal(pkg.peerDependenciesMeta['@geastack/compiler'].optional, true)
+  assert.ok(pkg.exports['./plugin'])
   assert.match(read('LICENSE'), /Apache License[\s\S]*Version 2\.0/)
 })
 
@@ -118,4 +140,9 @@ test('the runtime stubs have the declared shapes', () => {
   assert.match(runtime, /get value\(\)/)
   const inc = runtime.match(/increment\(([^)]*)\)/)[1]
   assert.equal(countParams(inc), 1)
+})
+
+test('npm pack includes the complete public package', () => {
+  const result = spawnSync('node', ['scripts/pack-check.mjs'], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr || result.stdout)
 })
