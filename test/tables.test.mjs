@@ -108,9 +108,14 @@ test('every include in the tables points at a real header', () => {
   const quoted = (text) => text.match(/#include "([^"]+)"/)[1]
   const includes = [...nativeIncludes.values(), ...[...hostPreambles.values()].flat().map(quoted)]
   for (const include of includes) {
-    const file = isAbsolute(include) ? include : join(root.pathname, 'native', 'include', include)
+    const file = isAbsolute(include)
+      ? include
+      : include.startsWith('yournamespace/')
+        ? join(root.pathname, 'native', 'include', include)
+        : join(root.pathname, include)
     assert.ok(existsSync(file), `${include} does not exist (looked for ${file})`)
   }
+  assert.ok(!isAbsolute(nativeIncludes.get(carrier)), 'generated includes must not contain machine-specific absolute paths')
 })
 
 test('Counter disposal is declared, lowered, used by E2E and implemented consistently', () => {
