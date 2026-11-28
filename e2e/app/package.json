@@ -22,9 +22,6 @@
     "id": "example-plugin-app",
     "name": "Example Plugin App",
     "entry": "src/index.tsx",
-    "compilerPlugins": [
-      "node_modules/@your-scope/example/geatsc-plugin.mjs"
-    ],
     "targets": {
       "web": true,
       "esp32": false,
