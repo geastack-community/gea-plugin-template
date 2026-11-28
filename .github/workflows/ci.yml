@@ -18,6 +18,7 @@ jobs:
           node-version: 22
       - run: npm test
       - run: npm run check:native
+      - run: npm run check:package
 
   windows:
     needs: tables
@@ -39,12 +40,12 @@ jobs:
         with:
           version: "22.1.8"
           force-url: https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe
-          directory: ${{ runner.temp }}\llvm
+          directory: ${{ runner.temp }}\\llvm
       - name: Verify the Windows Clang version
         shell: pwsh
         run: |
           $versionText = clang++ --version
-          $match = [regex]::Match(($versionText -join "`n"), 'clang version (\d+)')
+          $match = [regex]::Match(($versionText -join "`n"), 'clang version (\\d+)')
           if (-not $match.Success -or [int]$match.Groups[1].Value -lt 22) {
             throw "Expected Clang 22 or newer, but found: $versionText"
           }
@@ -59,8 +60,6 @@ jobs:
           Get-Content node_modules/@your-scope/example/gea-native.json
           Select-String -Path node_modules/@your-scope/example/plugin-tables.mjs -Pattern "include"
       - working-directory: e2e/app
-        env:
-          GEA_EXTRA_GEATSC_PLUGINS: ${{ github.workspace }}\e2e\app\node_modules\@your-scope\example\geatsc-plugin.mjs
         run: npx gea build --target windows
 
   macos:
@@ -74,6 +73,25 @@ jobs:
       - working-directory: e2e/app
         run: npm ci
       - working-directory: e2e/app
-        env:
-          GEA_EXTRA_GEATSC_PLUGINS: ${{ github.workspace }}/e2e/app/node_modules/@your-scope/example/geatsc-plugin.mjs
         run: npx gea build --target macos
+
+  web:
+    needs: tables
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install the official Emscripten SDK
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install latest
+          "$RUNNER_TEMP/emsdk/emsdk" activate latest
+          echo "$RUNNER_TEMP/emsdk/upstream/emscripten" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/emsdk/upstream/bin" >> "$GITHUB_PATH"
+      - working-directory: e2e/app
+        run: npm ci
+      - working-directory: e2e/app
+        run: npx gea build --target web
