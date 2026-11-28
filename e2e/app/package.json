@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@geajs/core": "^1.5.1",
-    "@geastack/core": "^0.1.49",
+    "@geastack/core": "^0.1.66",
     "@geastack/cli": "^0.1.108",
     "@geastack/windows": "^0.1.7",
     "@geastack/apple": "^0.2.18",
