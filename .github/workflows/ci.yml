@@ -96,6 +96,6 @@ jobs:
       - working-directory: e2e/app
         env:
           CHECK_EMSCRIPTEN: "1"
-        run: npm run check:native
+        run: npm --prefix ../.. run check:native
       - working-directory: e2e/app
         run: npx gea build --target web
