@@ -62,8 +62,8 @@ test('every rendered C++ name is declared in the header and defined in an implem
   names.delete(shortCarrier)
   assert.ok(names.size > 0)
   for (const name of names) {
-    assert.match(header, new RegExp(`\\\\b${name}\\\\s*\\\\(`), `${name} is not declared in example.h`)
-    assert.match(definitions, new RegExp(`\\\\b${name}\\\\s*\\\\(`), `${name} is not defined in native/shared/`)
+    assert.match(header, new RegExp(`\\b${name}\\s*\\(`), `${name} is not declared in example.h`)
+    assert.match(definitions, new RegExp(`\\b${name}\\s*\\(`), `${name} is not defined in native/shared/`)
   }
 })
 
