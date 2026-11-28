@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import {
   carrier,
@@ -16,8 +17,9 @@ import {
   nativeTypes,
 } from '../plugin-tables.mjs'
 
-const root = new URL('..', import.meta.url)
-const read = (file) => readFileSync(new URL(file, root), 'utf8')
+const rootUrl = new URL('..', import.meta.url)
+const root = fileURLToPath(rootUrl)
+const read = (file) => readFileSync(new URL(file, rootUrl), 'utf8')
 
 const declaration = read('types/index.d.ts')
 const header = read('native/include/yournamespace/example/example.h')
@@ -111,8 +113,8 @@ test('every include in the tables points at a real header', () => {
     const file = isAbsolute(include)
       ? include
       : include.startsWith('yournamespace/')
-        ? join(root.pathname, 'native', 'include', include)
-        : join(root.pathname, include)
+        ? join(root, 'native', 'include', include)
+        : join(root, include)
     assert.ok(existsSync(file), `${include} does not exist (looked for ${file})`)
   }
   assert.ok(!isAbsolute(nativeIncludes.get(carrier)), 'generated includes must not contain machine-specific absolute paths')
