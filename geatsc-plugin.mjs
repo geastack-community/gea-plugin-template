@@ -1,7 +1,8 @@
 // The geatsc compiler plugin for @your-scope/example.
 //
 // Pure data: it states what each name renders to. The C++ behind the names is
-// in native/. Load it with GEA_EXTRA_GEATSC_PLUGINS=<path to this file>.
+// in native/. GeaStack discovers this entry through the package's "geatsc.plugin"
+// metadata. Apps can also opt into explicit loading with gea.compilerPlugins.
 
 import { cpSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
