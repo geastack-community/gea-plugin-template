@@ -2,7 +2,7 @@
   "windows": {
     "sources": [
       "native/shared/counter.cpp",
-      "native/win32/platform.cpp"
+      "native/shared/platform.cpp"
     ],
     "includeDirs": ["native/include"],
     "libraries": [],
