@@ -6,7 +6,15 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const result = spawnSync('npm', ['pack', '--dry-run', '--json'], {
+
+// npm exposes the exact CLI entry point to scripts through npm_execpath.
+// Running it with the current Node executable avoids trying to spawn npm.cmd
+// directly, which is not executable by child_process.spawnSync on Windows.
+const npmCli = process.env.npm_execpath
+if (!npmCli) {
+  throw new Error('Run this check through npm (for example: npm run check:package)')
+}
+const result = spawnSync(process.execPath, [npmCli, 'pack', '--dry-run', '--json'], {
   cwd: root,
   encoding: 'utf8',
   windowsHide: true,
