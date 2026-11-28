@@ -127,7 +127,7 @@ test('package metadata supports automatic plugin discovery and peer resolution',
   const pkg = JSON.parse(read('package.json'))
   assert.equal(pkg.license, 'Apache-2.0')
   assert.equal(pkg.geatsc.plugin, './geatsc-plugin.mjs')
-  assert.equal(pkg.peerDependencies['@geastack/compiler'], '>=1.0.36')
+  assert.equal(pkg.peerDependencies['@geastack/compiler'], '^1.0.36')
   assert.equal(pkg.peerDependenciesMeta['@geastack/compiler'].optional, true)
   assert.ok(pkg.exports['./plugin'])
   assert.match(read('LICENSE'), /Apache License[\s\S]*Version 2\.0/)
