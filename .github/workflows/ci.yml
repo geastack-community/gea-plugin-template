@@ -49,6 +49,10 @@ jobs:
             throw "Expected Clang 22.x, but found: $versionText"
           }
           $versionText
+      # Exercise the package scripts on Windows too. npm test also invokes
+      # pack-check from a child Node process, covering npm_execpath propagation.
+      - run: npm test
+      - run: npm run check:native
       - working-directory: e2e/app
         run: npm ci
       - name: Show what the Windows build sees
