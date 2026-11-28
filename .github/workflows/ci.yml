@@ -45,9 +45,8 @@ jobs:
         shell: pwsh
         run: |
           $versionText = clang++ --version
-          $match = [regex]::Match(($versionText -join "`n"), 'clang version (\d+)')
-          if (-not $match.Success -or [int]$match.Groups[1].Value -lt 22) {
-            throw "Expected Clang 22 or newer, but found: $versionText"
+          if ($LASTEXITCODE -ne 0 -or ($versionText -join "`n") -notlike '*clang version 22.*') {
+            throw "Expected Clang 22.x, but found: $versionText"
           }
           $versionText
       - working-directory: e2e/app
