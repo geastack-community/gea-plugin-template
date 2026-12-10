@@ -38,8 +38,9 @@ namespace everywhere to start your own library.
      `gea.targets.windows.nativeSources`;
    - package sources for the Windows dependency build go in
      `gea-native.json` under `windows.sources`.
-   If a package source must also be compiled by macOS or Web, the consuming
-   app must list that package file in its `gea.nativeSources` list as well.
+   For portable package sources needed by macOS or Web, list the package file
+   in the consuming app's `gea.nativeSources`; do not also list that same file
+   in `windows.sources`.
 5. Run `npm test`, `npm run check:native` and `npm run check:package`.
 6. Build the E2E app: `cd e2e/app && npm ci`, then run
    `npx gea build --target windows`, `--target macos` and `--target web`.
@@ -125,13 +126,15 @@ must be portable.
    in the app's `gea.nativeSources`, and do not repeat those same files in
    `windows.sources`. Reserve `windows.sources` for additional package-owned
    Windows sources that are not already listed by the app.
-4. If a package source registered in `gea-native.json` must also be compiled
-   for macOS or Web, the consuming app must additionally list that package
-   source path in its `gea.nativeSources` list. The E2E app demonstrates this
-   by referencing the installed package's files under
-   `node_modules/@your-scope/example/native/shared/`. Do not assume that
-   placing a file in the package or naming its directory `shared` makes it
-   available to every target.
+4. For a portable package source needed by macOS or Web, list its package
+   path in the consuming app's `gea.nativeSources` list. Do not also list that
+   same file in `windows.sources`, because the Windows build combines both
+   lists without cross-list deduplication. The E2E app demonstrates the
+   app-level registration by referencing the installed package's files under
+   `node_modules/@your-scope/example/native/shared/`. Use `windows.sources`
+   only for additional package-owned Windows sources that are not already
+   listed by the app. Do not assume that placing a file in the package or
+   naming its directory `shared` makes it available to every target.
 5. Keep platform SDK calls behind a small portable C++ boundary. Where a target
    needs a different implementation, keep the same declarations in the shared
    header and provide the matching implementation only in that target's source
