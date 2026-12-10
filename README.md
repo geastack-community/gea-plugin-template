@@ -118,7 +118,13 @@ must be portable.
    the compiled module graph. If no module graph was written, the app's declared
    dependencies are used instead. A declaration-only plugin package may not
    appear in the module graph, so its native sources may need explicit
-   registration in the consuming app's native source list.
+   registration in the consuming app's native source list. The Windows build
+   combines package-manifest sources with the app's `gea.nativeSources` and
+   Windows-specific app sources; it does not deduplicate the same file across
+   those lists. Therefore, put portable package sources needed by macOS or Web
+   in the app's `gea.nativeSources`, and do not repeat those same files in
+   `windows.sources`. Reserve `windows.sources` for additional package-owned
+   Windows sources that are not already listed by the app.
 4. If a package source registered in `gea-native.json` must also be compiled
    for macOS or Web, the consuming app must additionally list that package
    source path in its `gea.nativeSources` list. The E2E app demonstrates this
