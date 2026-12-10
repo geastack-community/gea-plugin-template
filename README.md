@@ -113,7 +113,12 @@ must be portable.
    `gea-native.json` under `windows.sources` and `windows.includeDirs`.
    Use package-relative paths, and declare any required libraries and runtime
    files there as well. This manifest section is Windows-specific; it does not
-   register those package sources for macOS or Web.
+   register those package sources for macOS or Web. The Windows build loads a
+   package's `gea-native.json` sources only when that package owns a module in
+   the compiled module graph. If no module graph was written, the app's declared
+   dependencies are used instead. A declaration-only plugin package may not
+   appear in the module graph, so its native sources may need explicit
+   registration in the consuming app's native source list.
 4. If a package source registered in `gea-native.json` must also be compiled
    for macOS or Web, the consuming app must additionally list that package
    source path in its `gea.nativeSources` list. The E2E app demonstrates this
