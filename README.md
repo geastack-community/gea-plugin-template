@@ -29,7 +29,17 @@ namespace everywhere to start your own library.
    - a declared class -> a carrier type (`nativeTypes`, `nativeIncludes`)
    - its constructor -> `hostConstructors`, its members -> `hostMembers`
    - free functions -> `hostFunctions`, and their headers -> `hostPreambles`
-4. Declare the C++ in `native/include`, and implement it in `native/shared`.
+4. Declare the C++ contract in `native/include` and put portable implementation files in
+   `native/shared/` as an organizational convention. **The directory is not
+   auto-discovered or registered for any target.** Register every source in the
+   consuming app's manifest or the package's target-specific native manifest:
+   - app-owned sources shared by targets go in `gea.nativeSources`;
+   - app-owned Windows-only sources go in
+     `gea.targets.windows.nativeSources`;
+   - package sources for the Windows dependency build go in
+     `gea-native.json` under `windows.sources`.
+   If a package source must also be compiled by macOS or Web, the consuming
+   app must list that package file in its `gea.nativeSources` list as well.
 5. Run `npm test`, `npm run check:native` and `npm run check:package`.
 6. Build the E2E app: `cd e2e/app && npm ci`, then run
    `npx gea build --target windows`, `--target macos` and `--target web`.
@@ -64,41 +74,57 @@ macOS builds use compile-time platform macros. Unknown targets return
 `"Unknown"`. This avoids accidentally feeding Objective-C++ or Win32-only
 sources to the WebAssembly toolchain.
 
-- Windows discovers dependency native sources through `gea-native.json`. The
-  E2E app explicitly lists the platform source in
-  `gea.targets.windows.nativeSources` because the declaration-only plugin may
-  not appear in the compiled module graph.
-- macOS and Web use the app's `gea.nativeSources` list, which is why the E2E
-  manifest lists the shared C++ sources there.
+- The package's `gea-native.json` registers dependency sources for the
+  Windows build under `windows.sources`. The E2E app also explicitly lists
+  its Windows-only app source in `gea.targets.windows.nativeSources`, because
+  the declaration-only plugin may not appear in the compiled module graph.
+- macOS and Web use the app's `gea.nativeSources` list. The E2E manifest
+  registers the package's shared C++ files there so those targets compile them.
+- A source file's location under `native/shared/` does not register it with
+  any target. It is only a directory convention; each consuming target still
+  needs the appropriate source-list entry.
 - Keep platform-specific SDK calls behind separate, target-selected source
   files when a library needs them. Do not add an Objective-C++ `.mm` file or a
   Win32-only source to the shared Web source list.
 
 ## Adding platform-specific native sources
 
-Keep source selection explicit. A file listed in a shared source list is compiled
-for every target that consumes that list; it must therefore be portable.
+Keep source selection explicit. A file's directory does not determine
+which targets compile it: **`native/shared/` is a naming/layout convention,
+not an automatic source-discovery mechanism.** Every source must be registered
+in the source list consumed by each intended target. A file listed in
+`gea.nativeSources` is shared with every target that consumes that list, so it
+must be portable.
 
-1. Put code that is valid on every consuming target in `native/shared/` (for a
-   package) or in the app's `gea.nativeSources` list. The template uses this
-   list for the shared C++ implementation consumed by Windows, macOS and Web.
-   Do not put Win32-only headers, Windows SDK calls, Objective-C / Objective-C++
-   declarations, or `.mm` files in this shared list.
+1. Put portable implementation files in `native/shared/` if that layout is
+   useful, but explicitly register them in the consuming app's
+   `gea.nativeSources` list. In this template, the E2E app registers the
+   package's shared C++ files there for macOS and Web (and the shared list is
+   also consumed by Windows). Do not put Win32-only headers, Windows SDK calls,
+   Objective-C / Objective-C++ declarations, or `.mm` files in this list.
 2. Put Windows-only app sources in
    `gea.targets.windows.nativeSources` in the app's `package.json`. The
-   template's E2E app uses this for its Windows target source list. Keep the
-   shared implementation in `gea.nativeSources`; the Windows target combines
-   both lists.
-3. For a package that contributes Windows native code, list its sources and
-   include directories in the package's `gea-native.json` under `windows`.
+   Windows target combines these target-specific app sources with the app's
+   shared `gea.nativeSources` sources.
+3. For a package that contributes sources to the Windows dependency build,
+   list those sources and include directories in the package's
+   `gea-native.json` under `windows.sources` and `windows.includeDirs`.
    Use package-relative paths, and declare any required libraries and runtime
-   files there as well. The template's manifest is the minimal example.
-4. Keep platform SDK calls behind a small portable C++ boundary. Where a target
+   files there as well. This manifest section is Windows-specific; it does not
+   register those package sources for macOS or Web.
+4. If a package source registered in `gea-native.json` must also be compiled
+   for macOS or Web, the consuming app must additionally list that package
+   source path in its `gea.nativeSources` list. The E2E app demonstrates this
+   by referencing the installed package's files under
+   `node_modules/@your-scope/example/native/shared/`. Do not assume that
+   placing a file in the package or naming its directory `shared` makes it
+   available to every target.
+5. Keep platform SDK calls behind a small portable C++ boundary. Where a target
    needs a different implementation, keep the same declarations in the shared
    header and provide the matching implementation only in that target's source
    set. Use target macros only for small differences in a source file that is
    genuinely portable to every target that compiles it.
-5. Treat Objective-C++ (`.mm`) and other SDK-specific source formats as
+6. Treat Objective-C++ (`.mm`) and other SDK-specific source formats as
    target-owned inputs. Do not add them to `gea.nativeSources` merely because
    one native target can compile them: Web and other targets may consume that
    shared list. Check the target's native build manifest before adding a
@@ -108,13 +134,15 @@ For this template, the routing is:
 
 | Input | Where it is declared | Targets |
 | --- | --- | --- |
-| Shared C++ implementation | App `gea.nativeSources` and package `gea-native.json` shared entries where applicable | Windows, macOS and Web |
+| App-owned shared C++ implementation | App `gea.nativeSources` | Windows, macOS and Web |
 | Windows-only app implementation | App `gea.targets.windows.nativeSources` | Windows |
-| Windows package implementation | Package `gea-native.json` → `windows.sources` | Windows |
+| Package sources for the Windows dependency build | Package `gea-native.json` → `windows.sources` | Windows |
+| Package source also needed by macOS or Web | Consuming app's `gea.nativeSources` (package-relative path) | macOS and Web; Windows too if included in the shared list |
 
-The package's `gea-native.json` currently describes the Windows dependency
-build. It does not make a source platform-specific by itself: the source must
-also be listed under the correct target and must not leak into a shared list.
+The package's `gea-native.json` in this template describes the Windows
+dependency build only. It does not register package sources for macOS or Web.
+Those targets use the consuming app's `gea.nativeSources` list for this
+example's package implementation.
 
 ## Exposing native APIs
 
