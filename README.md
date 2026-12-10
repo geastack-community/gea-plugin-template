@@ -74,6 +74,107 @@ sources to the WebAssembly toolchain.
   files when a library needs them. Do not add an Objective-C++ `.mm` file or a
   Win32-only source to the shared Web source list.
 
+## Adding platform-specific native sources
+
+Keep source selection explicit. A file listed in a shared source list is compiled
+for every target that consumes that list; it must therefore be portable.
+
+1. Put code that is valid on every consuming target in `native/shared/` (for a
+   package) or in the app's `gea.nativeSources` list. The template uses this
+   list for the shared C++ implementation consumed by Windows, macOS and Web.
+   Do not put Win32-only headers, Windows SDK calls, Objective-C / Objective-C++
+   declarations, or `.mm` files in this shared list.
+2. Put Windows-only app sources in
+   `gea.targets.windows.nativeSources` in the app's `package.json`. The
+   template's E2E app uses this for its Windows target source list. Keep the
+   shared implementation in `gea.nativeSources`; the Windows target combines
+   both lists.
+3. For a package that contributes Windows native code, list its sources and
+   include directories in the package's `gea-native.json` under `windows`.
+   Use package-relative paths, and declare any required libraries and runtime
+   files there as well. The template's manifest is the minimal example.
+4. Keep platform SDK calls behind a small portable C++ boundary. Where a target
+   needs a different implementation, keep the same declarations in the shared
+   header and provide the matching implementation only in that target's source
+   set. Use target macros only for small differences in a source file that is
+   genuinely portable to every target that compiles it.
+5. Treat Objective-C++ (`.mm`) and other SDK-specific source formats as
+   target-owned inputs. Do not add them to `gea.nativeSources` merely because
+   one native target can compile them: Web and other targets may consume that
+   shared list. Check the target's native build manifest before adding a
+   target-only source or linker dependency.
+
+For this template, the routing is:
+
+| Input | Where it is declared | Targets |
+| --- | --- | --- |
+| Shared C++ implementation | App `gea.nativeSources` and package `gea-native.json` shared entries where applicable | Windows, macOS and Web |
+| Windows-only app implementation | App `gea.targets.windows.nativeSources` | Windows |
+| Windows package implementation | Package `gea-native.json` → `windows.sources` | Windows |
+
+The package's `gea-native.json` currently describes the Windows dependency
+build. It does not make a source platform-specific by itself: the source must
+also be listed under the correct target and must not leak into a shared list.
+
+## Exposing native APIs
+
+A native API is a contract across the TypeScript declaration, compiler mapping,
+C++ header and target implementation. Update all of them together.
+
+1. **Declare the public TypeScript surface** in `types/index.d.ts`. Add the
+   class, constructor, properties, methods or free functions that application
+   code is allowed to import. These declarations describe compile-time types;
+   they are not JavaScript implementations.
+2. **Mark the package module as native** in `plugin-tables.mjs` by adding its
+   module specifier to `declarationModules`. Map each declared class in
+   `nativeTypes`, and map its C++ header in `nativeIncludes`.
+3. **Map every operation to its native symbol**:
+   - constructors go in `hostConstructors`;
+   - instance methods and properties go in `hostMembers`;
+   - free functions go in `hostFunctions`;
+   - include directives required by free-function symbols go in
+     `hostPreambles`.
+   Keep the emitted C++ expressions, arities, carrier type and declarations in
+   agreement with the TypeScript API.
+4. **Declare the C++ contract** in a plain, portable header under
+   `native/include/`. It is included by generated C++, so do not put
+   Objective-C, platform SDK headers or target-only types in a header consumed
+   by every target. Prefer a small common carrier / façade and keep
+   implementation-specific details behind it.
+5. **Implement every mapped symbol** in the source set for each target that
+   advertises the API. A public symbol must link on every target where the
+   declaration is available. Use separate target implementations with the same
+   C++ signature when behavior differs; provide a portable fallback when the
+   capability can reasonably exist everywhere.
+6. **Expose the mapping through `geatsc-plugin.mjs`**. Add the tables to the
+   plugin's `capabilities`. If generated C++ needs package headers, copy them
+   into the generated output in `writeArtifacts` and list the generated
+   relative header in `generatedSupportIncludes`, following the existing
+   example.
+7. **Keep the package consumable**: include `types`, `native`,
+   `plugin-tables.mjs`, `geatsc-plugin.mjs` and `gea-native.json` in the
+   npm package's `files` list. Keep the `geatsc.plugin` package metadata
+   pointing to the plugin entry point so GeaStack can discover it. An explicit
+   app-level `gea.compilerPlugins` entry is only needed when opting out of
+   automatic discovery or controlling plugin loading yourself.
+
+The template's `types/index.d.ts`, `plugin-tables.mjs`,
+`native/include/yournamespace/example/example.h` and
+`native/shared/` are the end-to-end reference for a class, its handle-backed
+members and a free function. Extend `test/tables.test.mjs` whenever you add an
+API so declarations, emitted symbols, headers, implementations and source
+manifests stay synchronized.
+
+A declaration in a package's public TypeScript entry point is visible to
+consumers on every target that can resolve that package. Do not declare an
+API as universally available if it has no implementation on some targets.
+For a genuinely target-exclusive API, make its availability explicit (for
+example, through a separately documented target-specific package entry point
+or companion package) and ensure unsupported targets cannot compile or link
+calls to it. Do not try to select target implementations with
+`process.platform` in the plugin: the plugin runs in the build environment,
+which may differ from the target being produced.
+
 ## Native handle ownership
 
 The generated `Counter` carrier is a copyable value containing a numeric handle.
