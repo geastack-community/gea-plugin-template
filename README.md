@@ -75,9 +75,11 @@ macOS builds use compile-time platform macros. Unknown targets return
 sources to the WebAssembly toolchain.
 
 - The package's `gea-native.json` registers dependency sources for the
-  Windows build under `windows.sources`. The E2E app also explicitly lists
-  its Windows-only app source in `gea.targets.windows.nativeSources`, because
-  the declaration-only plugin may not appear in the compiled module graph.
+  Windows build under `windows.sources`. The E2E app additionally lists
+  `platform.cpp` in `gea.targets.windows.nativeSources` so the Windows
+  target includes it even when the declaration-only plugin may not appear in
+  the compiled module graph. This file is still portable shared code; it is
+  also listed in `gea.nativeSources` for macOS and Web.
 - macOS and Web use the app's `gea.nativeSources` list. The E2E manifest
   registers the package's shared C++ files there so those targets compile them.
 - A source file's location under `native/shared/` does not register it with
